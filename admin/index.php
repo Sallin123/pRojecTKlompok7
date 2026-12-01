@@ -64,7 +64,7 @@ function admin_dashboard_table_exists(mysqli $connection, string $table): bool
 {
     if (!in_array($table, [
         'penduduk', 'aduan', 'surat', 'bansos_program', 'bansos_periode',
-        'bansos_penerima', 'perangkat_desa', 'posyandu_agenda', 'mobil_siaga_pengajuan',
+        'bansos_penerima', 'perangkat_desa',
     ], true)) {
         throw new InvalidArgumentException('Tabel dashboard tidak valid.');
     }
@@ -100,8 +100,6 @@ function admin_dashboard_column_exists(mysqli $connection, string $table, string
         'bansos_penerima' => ['created_at', 'status_penerima', 'periode_id'],
         'bansos_periode' => ['id', 'program_id', 'nama_periode', 'created_at'],
         'bansos_program' => ['id', 'nama_program'],
-        'posyandu_agenda' => ['created_at', 'jenis', 'status_publikasi'],
-        'mobil_siaga_pengajuan' => ['created_at', 'status'],
     ];
     if (!isset($allowedColumns[$table]) || !in_array($column, $allowedColumns[$table], true)) {
         throw new InvalidArgumentException('Kolom dashboard tidak valid.');
@@ -127,109 +125,6 @@ function admin_dashboard_column_exists(mysqli $connection, string $table, string
     } catch (mysqli_sql_exception $exception) {
         error_log('Dashboard column availability query failed: ' . $exception->getMessage());
         return false;
-    }
-}
-
-function admin_dashboard_posyandu_summary(mysqli $connection): ?array
-{
-    if (!admin_dashboard_table_exists($connection, 'posyandu_agenda')
-        || !admin_dashboard_column_exists($connection, 'posyandu_agenda', 'jenis')
-        || !admin_dashboard_column_exists($connection, 'posyandu_agenda', 'status_publikasi')) {
-        return null;
-    }
-
-    $statement = null;
-    try {
-        $statement = $connection->prepare(
-            "SELECT
-                COALESCE(SUM(CASE WHEN jenis = 'jadwal' THEN 1 ELSE 0 END), 0) AS jadwal,
-                COALESCE(SUM(CASE WHEN jenis IN ('kegiatan', 'imunisasi') THEN 1 ELSE 0 END), 0) AS kegiatan
-            FROM posyandu_agenda
-            WHERE status_publikasi = 'publikasi'"
-        );
-        if (!$statement || !$statement->execute() || !$statement->bind_result($jadwal, $kegiatan) || !$statement->fetch()) {
-            error_log('Dashboard Posyandu summary query could not be completed.');
-            return null;
-        }
-
-        return ['jadwal' => (int) $jadwal, 'kegiatan' => (int) $kegiatan];
-    } catch (mysqli_sql_exception $exception) {
-        error_log('Dashboard Posyandu summary query failed: ' . $exception->getMessage());
-        return null;
-    } finally {
-        if ($statement instanceof mysqli_stmt) {
-            $statement->close();
-        }
-    }
-}
-
-function admin_dashboard_mobil_siaga_summary(mysqli $connection): ?array
-{
-    if (!admin_dashboard_table_exists($connection, 'mobil_siaga_pengajuan')
-        || !admin_dashboard_column_exists($connection, 'mobil_siaga_pengajuan', 'status')) {
-        return null;
-    }
-
-    $statement = null;
-    $schemaStatement = null;
-    try {
-        $schemaStatement = $connection->prepare(
-            'SELECT COLUMN_TYPE FROM information_schema.COLUMNS
-            WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ? LIMIT 1'
-        );
-        if (!$schemaStatement) {
-            error_log('Dashboard Mobil Siaga status schema query could not be prepared.');
-            return null;
-        }
-        $table = 'mobil_siaga_pengajuan';
-        $column = 'status';
-        $schemaStatement->bind_param('ss', $table, $column);
-        if (!$schemaStatement->execute() || !$schemaStatement->bind_result($columnType) || !$schemaStatement->fetch()) {
-            error_log('Dashboard Mobil Siaga status schema could not be read.');
-            return null;
-        }
-        $schemaStatement->close();
-        $schemaStatement = null;
-
-        $statuses = [];
-        if (is_string($columnType) && str_starts_with($columnType, 'enum(')
-            && preg_match_all("~'([^']*)'~", $columnType, $matches) > 0) {
-            $statuses = array_fill_keys($matches[1], 0);
-        }
-
-        $statement = $connection->prepare(
-            'SELECT status, COUNT(*) AS jumlah
-            FROM mobil_siaga_pengajuan
-            GROUP BY status
-            ORDER BY status'
-        );
-        if (!$statement || !$statement->execute() || !$statement->bind_result($status, $jumlah)) {
-            error_log('Dashboard Mobil Siaga summary query could not be completed.');
-            return null;
-        }
-
-        $total = 0;
-        while (($fetchResult = $statement->fetch()) === true) {
-            $label = $status === null || $status === '' ? 'Tidak diatur' : (string) $status;
-            $statuses[$label] = (int) $jumlah;
-            $total += (int) $jumlah;
-        }
-        if ($fetchResult === false) {
-            error_log('Dashboard Mobil Siaga summary results could not be read.');
-            return null;
-        }
-
-        return ['total' => $total, 'statuses' => $statuses];
-    } catch (mysqli_sql_exception $exception) {
-        error_log('Dashboard Mobil Siaga summary query failed: ' . $exception->getMessage());
-        return null;
-    } finally {
-        if ($statement instanceof mysqli_stmt) {
-            $statement->close();
-        }
-        if ($schemaStatement instanceof mysqli_stmt) {
-            $schemaStatement->close();
-        }
     }
 }
 
@@ -265,7 +160,6 @@ function admin_dashboard_recent_from_table(
         'penduduk' => ['created_at', 'status_data'],
         'aduan' => ['tanggal', 'status'],
         'surat' => ['tanggal', 'status'],
-        'mobil_siaga_pengajuan' => ['created_at', 'status'],
     ];
     if (!isset($requiredColumns[$table])
         || !in_array($timeColumn, $requiredColumns[$table], true)
@@ -315,56 +209,12 @@ function admin_dashboard_recent_from_table(
     }
 }
 
-function admin_dashboard_recent_posyandu(mysqli $connection): array
-{
-    $table = 'posyandu_agenda';
-    foreach (['created_at', 'jenis', 'status_publikasi'] as $column) {
-        if (!admin_dashboard_column_exists($connection, $table, $column)) {
-            return [];
-        }
-    }
-    if (!admin_dashboard_table_exists($connection, $table)) {
-        return [];
-    }
-
-    try {
-        $result = $connection->query(
-            "SELECT 'Posyandu' AS kategori, created_at AS waktu,
-                CASE WHEN jenis = 'jadwal' THEN 'Jadwal Posyandu' ELSE 'Informasi kegiatan Posyandu' END AS keterangan,
-                status_publikasi AS status
-            FROM posyandu_agenda ORDER BY created_at DESC LIMIT 5"
-        );
-        if (!$result) {
-            error_log('Dashboard recent Posyandu activity query failed.');
-            return [];
-        }
-        $rows = [];
-        while ($row = $result->fetch_assoc()) {
-            $rows[] = $row;
-        }
-        $result->free();
-        return $rows;
-    } catch (mysqli_sql_exception $exception) {
-        error_log('Dashboard recent Posyandu activity query failed: ' . $exception->getMessage());
-        return [];
-    }
-}
-
 function admin_dashboard_recent_activity(mysqli $connection, bool $includeBansos): ?array
 {
     $rows = array_merge(
         admin_dashboard_recent_from_table($connection, 'penduduk', 'created_at', 'Penduduk', 'Data penduduk', 'status_data'),
         admin_dashboard_recent_from_table($connection, 'aduan', 'tanggal', 'Pengaduan', 'Laporan masuk', 'status'),
-        admin_dashboard_recent_from_table($connection, 'surat', 'tanggal', 'Surat Online', 'Permohonan surat masuk', 'status'),
-        admin_dashboard_recent_posyandu($connection),
-        admin_dashboard_recent_from_table(
-            $connection,
-            'mobil_siaga_pengajuan',
-            'created_at',
-            'Mobil Siaga',
-            'Pengajuan Mobil Siaga',
-            'status'
-        )
+        admin_dashboard_recent_from_table($connection, 'surat', 'tanggal', 'Surat Online', 'Permohonan surat masuk', 'status')
     );
 
     if ($includeBansos) {
@@ -419,8 +269,6 @@ $bansosTablesReady = admin_dashboard_table_exists($koneksi, 'bansos_program')
 $bansosCount = $bansosTablesReady
     ? admin_dashboard_count($koneksi, "SELECT COUNT(*) FROM bansos_penerima WHERE status_penerima <> 'dibatalkan'")
     : null;
-$posyanduSummary = admin_dashboard_posyandu_summary($koneksi);
-$mobilSiagaSummary = admin_dashboard_mobil_siaga_summary($koneksi);
 $recentActivity = admin_dashboard_recent_activity($koneksi, $bansosTablesReady);
 
 admin_render_header('Dashboard', $_SESSION['admin_username']);
@@ -442,9 +290,6 @@ admin_render_header('Dashboard', $_SESSION['admin_username']);
         ['label' => 'Penerima bansos', 'value' => $bansosCount, 'hint' => 'Skema bansos belum tersedia atau ringkasan gagal dimuat.', 'href' => 'bansos.php?view=program', 'accent' => 'emerald'],
         ['label' => 'Total pengaduan', 'value' => $aduanSummary['total'] ?? null, 'hint' => 'Ringkasan gagal dimuat.', 'href' => 'aduan.php', 'accent' => 'blue'],
         ['label' => 'Total permohonan surat', 'value' => $suratSummary['total'] ?? null, 'hint' => 'Ringkasan gagal dimuat.', 'href' => 'surat.php', 'accent' => 'slate'],
-        ['label' => 'Jadwal Posyandu dipublikasikan', 'value' => $posyanduSummary['jadwal'] ?? null, 'hint' => 'Tabel atau kolom agenda Posyandu belum tersedia atau ringkasan gagal dimuat.', 'href' => 'posyandu.php#jadwal', 'accent' => 'amber'],
-        ['label' => 'Informasi kegiatan dipublikasikan', 'value' => $posyanduSummary['kegiatan'] ?? null, 'hint' => 'Tabel atau kolom agenda Posyandu belum tersedia atau ringkasan gagal dimuat.', 'href' => 'posyandu.php#kegiatan', 'accent' => 'blue'],
-        ['label' => 'Pengajuan Mobil Siaga', 'value' => $mobilSiagaSummary['total'] ?? null, 'hint' => 'Tabel atau kolom status pengajuan Mobil Siaga belum tersedia atau ringkasan gagal dimuat.', 'href' => 'mobil_siaga.php#pengajuan', 'accent' => 'slate'],
     ];
     ?>
     <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -458,26 +303,6 @@ admin_render_header('Dashboard', $_SESSION['admin_username']);
     </div>
 </section>
 
-<section aria-labelledby="module-summary-heading" class="mb-8 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-    <div class="mb-4">
-        <h2 id="module-summary-heading" class="text-base font-black text-slate-950">Rincian pengajuan Mobil Siaga</h2>
-        <p class="mt-1 text-xs text-slate-500">Jumlah dikelompokkan menurut status yang tercatat pada pengajuan; jadwal dan penggunaan kendaraan tidak dihitung sebagai pengajuan.</p>
-    </div>
-    <?php if ($mobilSiagaSummary === null): ?>
-        <p class="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">Data pengajuan Mobil Siaga belum tersedia.</p>
-    <?php elseif ($mobilSiagaSummary['statuses'] === []): ?>
-        <p class="rounded-xl bg-slate-50 p-4 text-sm text-slate-500">Belum ada pengajuan Mobil Siaga.</p>
-    <?php else: ?>
-        <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-            <?php foreach ($mobilSiagaSummary['statuses'] as $status => $count): ?>
-                <article class="rounded-xl border border-slate-200 bg-slate-50 p-4">
-                    <p class="break-words text-xs font-bold text-slate-500"><?php echo htmlspecialchars((string) $status, ENT_QUOTES, 'UTF-8'); ?></p>
-                    <p class="mt-2 text-2xl font-black text-slate-950"><?php echo number_format((int) $count, 0, ',', '.'); ?></p>
-                </article>
-            <?php endforeach; ?>
-        </div>
-    <?php endif; ?>
-</section>
 
 <section aria-labelledby="recent-heading" class="mb-8 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
     <div class="border-b border-slate-100 px-5 py-4">

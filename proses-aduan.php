@@ -1,8 +1,7 @@
 <?php
 require_once __DIR__ . '/masyarakat_auth.php';
-$aduanReturnTo = $_POST['return_to'] ?? null;
-masyarakat_require_authentication(is_string($aduanReturnTo) ? $aduanReturnTo : 'aduan.php');
 require_once __DIR__ . '/koneksi.php';
+require_once __DIR__ . '/masyarakat_notifikasi.php';
 
 function aduan_return_path(): string
 {
@@ -155,18 +154,29 @@ if ($no_hp !== ''
 }
 
 $photoName = null;
+$transactionStarted = false;
 try {
+    $accountId = null;
+    if (masyarakat_is_authenticated()) {
+        $account = masyarakat_current_account($koneksi);
+        $accountId = $account !== null ? $account['id'] : null;
+    }
+
     $photoName = aduan_upload_photo();
     $accessToken = $no_hp === '' ? null : bin2hex(random_bytes(32));
     $accessTokenHash = $accessToken === null ? null : hash('sha256', $accessToken);
+    $koneksi->begin_transaction();
+    $transactionStarted = true;
     $statement = $koneksi->prepare(
-        'INSERT INTO aduan (kategori, nama, no_hp, judul, isi, foto, access_token_hash) VALUES (?, ?, ?, ?, ?, ?, ?)'
+        'INSERT INTO aduan (akun_masyarakat_id, kategori, nama, no_hp, judul, isi, foto, access_token_hash)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
     );
     if (!$statement) {
         throw new RuntimeException('Aduan insert statement could not be prepared.');
     }
     if (!$statement->bind_param(
-        'sssssss',
+        'isssssss',
+        $accountId,
         $kategori,
         $nama,
         $no_hp,
@@ -183,6 +193,13 @@ try {
         throw new RuntimeException('Aduan insert statement could not be executed.');
     }
     $statement->close();
+    $aduanId = (int) $koneksi->insert_id;
+
+    if ($accountId !== null) {
+        masyarakat_notification_record($koneksi, $accountId, 'aduan', $aduanId, 'submitted');
+    }
+    $koneksi->commit();
+    $transactionStarted = false;
 
     $_SESSION['aduan_submission_flash'] = [
         'message' => 'Laporan pengaduan Anda berhasil dikirim.',
@@ -192,8 +209,20 @@ try {
     header('Location: ' . aduan_return_path(), true, 303);
     exit;
 } catch (InvalidArgumentException $exception) {
+    if ($transactionStarted) {
+        $koneksi->rollback();
+    }
+    if ($photoName !== null) {
+        $photoPath = __DIR__ . DIRECTORY_SEPARATOR . 'uploads' . DIRECTORY_SEPARATOR . $photoName;
+        if (is_file($photoPath) && !unlink($photoPath)) {
+            error_log('Failed to remove invalid aduan attachment: ' . $photoPath);
+        }
+    }
     aduan_redirect_with_error($exception->getMessage());
 } catch (Throwable $exception) {
+    if ($transactionStarted) {
+        $koneksi->rollback();
+    }
     if ($photoName !== null) {
         $photoPath = __DIR__ . DIRECTORY_SEPARATOR . 'uploads' . DIRECTORY_SEPARATOR . $photoName;
         if (is_file($photoPath) && !unlink($photoPath)) {

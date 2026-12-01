@@ -40,7 +40,7 @@ function galeri_public_escape(string $value): string
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link href="assets/css/public-notice.css?v=20261026" rel="stylesheet">
-    <link href="assets/css/public-nav.css?v=20261117-desktop-nav" rel="stylesheet">
+    <link href="assets/css/public-nav.css?v=20261126-account-nav-4" rel="stylesheet">
     <style>
         body { margin: 0; font-family: 'Plus Jakarta Sans', sans-serif; }
     </style>
@@ -61,9 +61,6 @@ function galeri_public_escape(string $value): string
 
             <?php require __DIR__ . '/includes/public_nav.php'; ?>
 
-            <a href="login.php" class="hidden lg:inline-flex bg-blue-900 hover:bg-blue-800 text-white font-bold text-xs px-5 py-2.5 rounded-full transition shadow-md">
-                LOGIN ADMIN
-            </a>
         </div>
     </header>
 

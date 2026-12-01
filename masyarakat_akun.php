@@ -9,7 +9,7 @@ function masyarakat_akun_escape(string $value): string
 }
 
 if (!masyarakat_is_authenticated()) {
-    header('Location: masyarakat_login.php');
+    header('Location: login.php');
     exit;
 }
 
@@ -23,7 +23,7 @@ try {
 }
 
 if ($account === null && $errorMessage === '') {
-    header('Location: masyarakat_login.php');
+    header('Location: login.php');
     exit;
 }
 
@@ -70,7 +70,7 @@ $csrfToken = masyarakat_csrf_token();
                     <p class="mt-4 text-xs text-slate-600">Draft pengajuan tersimpan sementara selama 24 jam. Setelah persetujuan, masuk kembali untuk melanjutkan.</p>
                 <?php endif; ?>
                 <?php if ($account['status'] === 'approved'): ?>
-                    <a href="riwayat_surat.php" class="mt-5 inline-flex rounded-xl border border-slate-200 px-4 py-3 text-xs font-extrabold text-slate-700 hover:bg-slate-50">Riwayat permohonan surat</a>
+                    <a href="riwayat_layanan.php" class="mt-5 inline-flex rounded-xl border border-slate-200 px-4 py-3 text-xs font-extrabold text-slate-700 hover:bg-slate-50">Riwayat layanan</a>
                 <?php endif; ?>
             <?php endif; ?>
             <a href="index.php" class="mt-6 inline-flex rounded-xl bg-slate-950 px-4 py-3 text-xs font-extrabold text-white hover:bg-blue-950">Kembali ke website</a>

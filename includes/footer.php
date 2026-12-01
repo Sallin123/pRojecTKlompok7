@@ -14,13 +14,19 @@ if ($chatbotBasePath === '/') {
                         <div class="relative h-64 overflow-hidden rounded-2xl border border-gray-700 bg-gray-800 shadow-xl">
                             <iframe
                                 class="h-full w-full grayscale contrast-125 opacity-90 transition duration-500 hover:grayscale-0"
-                                src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d126915.28588523998!2d106.789156!3d-6.2297465!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x2e69f3e80f622123%3A0x100c5c32dd58d80!2sKantor%20Desa!5e0!3m2!1sid!2sid!4v1700000000000!5m2!1sid!2sid"
+                                src="https://www.google.com/maps?q=-6.3928,108.2867&z=15&output=embed"
                                 style="border:0;"
                                 allowfullscreen=""
                                 loading="lazy"
                                 referrerpolicy="no-referrer-when-downgrade">
                             </iframe>
                         </div>
+                        <a href="https://www.google.com/maps/search/?api=1&amp;query=-6.3928%2C108.2867"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="mt-2 inline-block text-xs font-semibold text-amber-400 transition hover:text-amber-300">
+                            Buka di Maps
+                        </a>
                     </div>
                     <div class="flex flex-col justify-between space-y-6 text-left lg:col-span-5">
                         <div>
@@ -43,10 +49,18 @@ if ($chatbotBasePath === '/') {
                         <div>
                             <span class="mb-3 block text-[10px] font-extrabold uppercase tracking-widest text-amber-400">MEDIA SOSIAL RESMI</span>
                             <div class="flex items-center space-x-3">
-                                <a href="#" class="flex h-9 w-9 items-center justify-center rounded-xl border border-gray-700 bg-gray-800 text-xs font-bold text-gray-300 transition hover:bg-amber-500 hover:text-slate-950">FB</a>
-                                <a href="#" class="flex h-9 w-9 items-center justify-center rounded-xl border border-gray-700 bg-gray-800 text-xs font-bold text-gray-300 transition hover:bg-amber-500 hover:text-slate-950">IG</a>
-                                <a href="#" class="flex h-9 w-9 items-center justify-center rounded-xl border border-gray-700 bg-gray-800 text-xs font-bold text-gray-300 transition hover:bg-amber-500 hover:text-slate-950">YT</a>
-                                <a href="#" class="flex h-9 w-9 items-center justify-center rounded-xl border border-gray-700 bg-gray-800 text-xs font-bold text-gray-300 transition hover:bg-amber-500 hover:text-slate-950">TT</a>
+                                <span role="img" aria-label="Facebook (URL akun resmi belum tersedia)" title="URL akun resmi Facebook belum tersedia" class="flex h-9 w-9 cursor-default items-center justify-center rounded-xl border border-gray-700 bg-gray-800 text-gray-300">
+                                    <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" class="h-5 w-5 shrink-0" fill="#1877F2"><path d="M15 22v-8h3l.4-3H15V9.1c0-.9.3-1.5 1.6-1.5h2V4.9c-.3 0-1.4-.1-2.7-.1-2.7 0-4.5 1.6-4.5 4.6V11H8.5v3h2.9v8H15Z"/></svg>
+                                </span>
+                                <span role="img" aria-label="Instagram (URL akun resmi belum tersedia)" title="URL akun resmi Instagram belum tersedia" class="flex h-9 w-9 cursor-default items-center justify-center rounded-xl border border-gray-700 bg-gray-800 text-gray-300">
+                                    <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" class="h-5 w-5 shrink-0" fill="none" stroke="url(#footer-instagram-gradient)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><defs><linearGradient id="footer-instagram-gradient" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#feda75"/><stop offset=".28" stop-color="#fa7e1e"/><stop offset=".55" stop-color="#d62976"/><stop offset=".78" stop-color="#962fbf"/><stop offset="1" stop-color="#4f5bd5"/></linearGradient></defs><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".75" fill="url(#footer-instagram-gradient)" stroke="none"/></svg>
+                                </span>
+                                <span role="img" aria-label="YouTube (URL akun resmi belum tersedia)" title="URL akun resmi YouTube belum tersedia" class="flex h-9 w-9 cursor-default items-center justify-center rounded-xl border border-gray-700 bg-gray-800 text-gray-300">
+                                    <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" class="h-5 w-5 shrink-0"><rect x="2.25" y="5.25" width="19.5" height="13.5" rx="4" fill="#FF0000"/><path d="m10 9 5 3-5 3z" fill="#FFFFFF"/></svg>
+                                </span>
+                                <span role="img" aria-label="TikTok (URL akun resmi belum tersedia)" title="URL akun resmi TikTok belum tersedia" class="flex h-9 w-9 cursor-default items-center justify-center rounded-xl border border-gray-700 bg-gray-800 text-gray-300">
+                                    <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" class="h-5 w-5 shrink-0"><path d="M14.2 3h3.2c.2 2 1.4 3.7 3.6 4.1v3.2a9.3 9.3 0 0 1-3.6-1.2v5.3a6.1 6.1 0 1 1-6.1-6.1c.5 0 1 .1 1.5.2V12a2.8 2.8 0 1 0 1.4 2.4V3Z" fill="#25F4EE" transform="translate(-.65 .25)"/><path d="M14.2 3h3.2c.2 2 1.4 3.7 3.6 4.1v3.2a9.3 9.3 0 0 1-3.6-1.2v5.3a6.1 6.1 0 1 1-6.1-6.1c.5 0 1 .1 1.5.2V12a2.8 2.8 0 1 0 1.4 2.4V3Z" fill="#FE2C55" transform="translate(.65 -.25)"/><path d="M14.2 3h3.2c.2 2 1.4 3.7 3.6 4.1v3.2a9.3 9.3 0 0 1-3.6-1.2v5.3a6.1 6.1 0 1 1-6.1-6.1c.5 0 1 .1 1.5.2V12a2.8 2.8 0 1 0 1.4 2.4V3Z" fill="#FFFFFF"/></svg>
+                                </span>
                             </div>
                         </div>
                     </div>
@@ -62,7 +76,7 @@ if ($chatbotBasePath === '/') {
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&amp;display=swap">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap-grid.min.css">
-<link rel="stylesheet" href="<?php echo htmlspecialchars($chatbotBasePath . '/assets/css/chatbot.css?v=3', ENT_QUOTES, 'UTF-8'); ?>">
+<link rel="stylesheet" href="<?php echo htmlspecialchars($chatbotBasePath . '/assets/css/chatbot.css?v=4', ENT_QUOTES, 'UTF-8'); ?>">
 <section class="desa-chatbot" data-api-url="<?php echo htmlspecialchars($chatbotBasePath . '/chatbot_api.php', ENT_QUOTES, 'UTF-8'); ?>" aria-label="Chatbot Desa Pemayahan">
     <div class="desa-chatbot__panel" id="desa-chatbot-panel" aria-hidden="true" aria-labelledby="desa-chatbot-title" hidden>
         <header class="desa-chatbot__header">

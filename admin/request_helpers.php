@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../masyarakat_notifikasi.php';
 
 function admin_request_escape(string $value): string
 {
@@ -31,6 +32,70 @@ function admin_request_execute(mysqli $connection, string $query, string $types,
     }
 
     return $statement;
+}
+
+function admin_request_update_status(mysqli $connection, string $table, int $id, string $newStatus): bool
+{
+    $accountColumn = [
+        'aduan' => 'akun_masyarakat_id',
+        'surat' => 'akun_masyarakat_id',
+    ][$table] ?? null;
+    if ($accountColumn === null || $id < 1) {
+        throw new InvalidArgumentException('Tabel atau ID permohonan tidak valid.');
+    }
+
+    $connection->begin_transaction();
+    try {
+        $lookup = admin_request_execute(
+            $connection,
+            "SELECT status, `$accountColumn` FROM `$table` WHERE id = ? FOR UPDATE",
+            'i',
+            [$id]
+        );
+        if (!$lookup->bind_result($currentStatus, $accountId)) {
+            $lookup->close();
+            throw new RuntimeException('Status permohonan tidak dapat dibaca.');
+        }
+        $found = $lookup->fetch() === true;
+        $lookup->close();
+
+        if (!$found) {
+            $connection->rollback();
+            return false;
+        }
+
+        if ($currentStatus !== $newStatus) {
+            $update = admin_request_execute(
+                $connection,
+                "UPDATE `$table` SET status = ? WHERE id = ?",
+                'si',
+                [$newStatus, $id]
+            );
+            $changed = $update->affected_rows;
+            $update->close();
+            if ($changed !== 1) {
+                throw new RuntimeException('Perubahan status permohonan tidak tersimpan.');
+            }
+
+            if ($accountId !== null) {
+                masyarakat_notification_record(
+                    $connection,
+                    (int) $accountId,
+                    $table,
+                    $id,
+                    'status_changed',
+                    $newStatus
+                );
+            }
+        }
+
+        $connection->commit();
+
+        return true;
+    } catch (Throwable $exception) {
+        $connection->rollback();
+        throw $exception;
+    }
 }
 
 function admin_request_statuses(): array
@@ -68,30 +133,12 @@ function admin_request_run(array $config, mysqli $connection): void
             $errorMessage = 'Status yang dipilih tidak valid.';
         } else {
             try {
-                $statement = admin_request_execute(
-                    $connection,
-                    "UPDATE `$table` SET status = ? WHERE id = ?",
-                    'si',
-                    [$newStatus, (int) $rawId]
-                );
-                $affectedRows = $statement->affected_rows;
-                $statement->close();
-
-                if ($affectedRows === 0) {
-                    $check = admin_request_execute($connection, "SELECT id FROM `$table` WHERE id = ?", 'i', [(int) $rawId]);
-                    $exists = $check->fetch();
-                    $check->close();
-
-                    if (!$exists) {
-                        $errorMessage = 'Data permohonan tidak ditemukan.';
-                    }
-                }
-
-                if ($errorMessage === '') {
+                if (admin_request_update_status($connection, $table, (int) $rawId, $newStatus)) {
                     $redirect = basename($_SERVER['PHP_SELF']) . '?id=' . (int) $rawId . '&updated=1';
                     header('Location: ' . $redirect);
                     exit;
                 }
+                $errorMessage = 'Data permohonan tidak ditemukan.';
             } catch (Throwable $exception) {
                 error_log('Admin ' . $table . ' status update failed: ' . $exception->getMessage());
                 $errorMessage = 'Status tidak dapat diperbarui saat ini. Silakan coba lagi.';

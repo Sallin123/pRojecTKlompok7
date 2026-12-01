@@ -20,7 +20,7 @@ $page = 1;
 try {
     $account = masyarakat_current_account($koneksi);
     if ($account === null) {
-        header('Location: masyarakat_login.php');
+        header('Location: login.php');
         exit;
     }
 

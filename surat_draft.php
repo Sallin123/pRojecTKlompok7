@@ -33,11 +33,12 @@ function surat_draft_get(): ?array
     return $draft;
 }
 
-function surat_draft_store(array $fields): array
+function surat_draft_store(array $fields, int $accountId): array
 {
     $draft = [
         'created_at' => time(),
         'token' => bin2hex(random_bytes(32)),
+        'submission_account_id' => $accountId,
         'fields' => $fields,
     ];
     $_SESSION['surat_draft'] = $draft;

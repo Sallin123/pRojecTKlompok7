@@ -31,7 +31,7 @@ $potensiVisuals = [
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link href="assets/css/public-notice.css?v=20261026" rel="stylesheet">
-    <link href="assets/css/public-nav.css?v=20261117-desktop-nav" rel="stylesheet">
+    <link href="assets/css/public-nav.css?v=20261126-account-nav-4" rel="stylesheet">
     <style>
         body {
             margin: 0;
@@ -177,9 +177,6 @@ $potensiVisuals = [
 
             <?php require __DIR__ . '/includes/public_nav.php'; ?>
 
-            <a href="login.php" class="hidden lg:inline-flex bg-blue-900 hover:bg-blue-800 text-white font-bold text-xs px-5 py-2.5 rounded-full transition shadow-md">
-                LOGIN ADMIN
-            </a>
         </div>
     </header>
 

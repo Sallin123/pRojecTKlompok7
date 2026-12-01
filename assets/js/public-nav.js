@@ -2,6 +2,24 @@
     const mobileToggle = document.querySelector('.public-mobile-toggle');
     const mobileNav = document.getElementById('public-mobile-nav');
     const dropdowns = document.querySelectorAll('.public-nav-dropdown, .public-mobile-dropdown');
+    const accountMenus = document.querySelectorAll('.public-account-menu');
+
+    accountMenus.forEach(function (menu) {
+        menu.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape') {
+                menu.removeAttribute('open');
+                menu.querySelector('summary').focus();
+            }
+        });
+    });
+
+    document.addEventListener('click', function (event) {
+        accountMenus.forEach(function (menu) {
+            if (!menu.contains(event.target)) {
+                menu.removeAttribute('open');
+            }
+        });
+    });
 
     function setDropdownOpen(dropdown, isOpen) {
         const toggle = dropdown.querySelector('button');

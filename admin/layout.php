@@ -37,13 +37,9 @@ function admin_render_header(string $pageTitle, string $username): void
             'title' => 'Layanan warga',
             'items' => [
                 ['file' => 'penduduk.php', 'href' => 'penduduk.php', 'label' => 'Data Penduduk'],
-                ['file' => 'akun_masyarakat.php', 'href' => 'akun_masyarakat.php', 'label' => 'Persetujuan Akun'],
                 ['file' => 'bansos.php', 'href' => 'bansos.php?view=program', 'label' => 'Informasi Bansos'],
-                ['file' => 'profil.php', 'section' => 'struktur', 'href' => 'profil.php?section=struktur#struktur', 'label' => 'Profil Desa'],
                 ['file' => 'aduan.php', 'href' => 'aduan.php', 'label' => 'Pengaduan Online'],
                 ['file' => 'surat.php', 'href' => 'surat.php', 'label' => 'Surat Online'],
-                ['file' => 'mobil_siaga.php', 'href' => 'mobil_siaga.php', 'label' => 'Mobil Siaga'],
-                ['file' => 'posyandu.php', 'href' => 'posyandu.php', 'label' => 'Posyandu'],
             ],
         ],
         [

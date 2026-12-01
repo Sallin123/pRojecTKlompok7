@@ -1,8 +1,10 @@
 <?php
 
-$masyarakatSessionName = 'PEMAYAHAN_MASYARAKAT';
+$masyarakatSessionName = 'PEMAYAHAN_AUTH';
 if (session_status() === PHP_SESSION_ACTIVE && session_name() !== $masyarakatSessionName) {
-    throw new RuntimeException('Community authentication cannot share an active administrator session.');
+    session_write_close();
+    session_name($masyarakatSessionName);
+    session_start();
 }
 
 if (session_status() !== PHP_SESSION_ACTIVE) {
@@ -66,10 +68,10 @@ function masyarakat_safe_return_path($candidate): ?string
         'bansos.php',
         'surat.php',
         'aduan.php',
-        'mobil_siaga.php',
-        'mobil_siaga_lacak.php',
-        'posyandu.php',
         'riwayat_surat.php',
+        'profil_saya.php',
+        'riwayat_layanan.php',
+        'notifikasi.php',
     ];
     $page = basename($parts['path'] ?? '');
     if (!in_array($page, $allowedPages, true)) {
@@ -98,7 +100,7 @@ function masyarakat_require_authentication(?string $returnTo = null): void
 
     $requestedPath = $returnTo ?? ($_SERVER['REQUEST_URI'] ?? '');
     $safeReturnPath = masyarakat_safe_return_path($requestedPath) ?? 'index.php';
-    header('Location: masyarakat_login.php?next=' . rawurlencode($safeReturnPath));
+    header('Location: login.php?next=' . rawurlencode($safeReturnPath));
     exit;
 }
 
@@ -110,6 +112,27 @@ function masyarakat_establish_session(int $accountId): void
     masyarakat_csrf_token();
 }
 
+function masyarakat_google_picture_url($picture): ?string
+{
+    if (!is_string($picture) || $picture === '' || filter_var($picture, FILTER_VALIDATE_URL) === false) {
+        return null;
+    }
+
+    $parts = parse_url($picture);
+    $host = strtolower((string) ($parts['host'] ?? ''));
+    $googleHost = $host === 'googleusercontent.com'
+        || substr($host, -strlen('.googleusercontent.com')) === '.googleusercontent.com';
+    if (($parts['scheme'] ?? '') !== 'https'
+        || !$googleHost
+        || isset($parts['user'])
+        || isset($parts['pass'])
+        || isset($parts['port'])) {
+        return null;
+    }
+
+    return $picture;
+}
+
 function masyarakat_current_account(mysqli $connection): ?array
 {
     if (!masyarakat_is_authenticated()) {
@@ -117,7 +140,8 @@ function masyarakat_current_account(mysqli $connection): ?array
     }
 
     $statement = $connection->prepare(
-        'SELECT id, email, status FROM akun_masyarakat WHERE id = ? LIMIT 1'
+        'SELECT id, email, status, nama_lengkap, no_hp, alamat_domisili, google_picture, created_at
+        FROM akun_masyarakat WHERE id = ? LIMIT 1'
     );
     if (!$statement) {
         throw new RuntimeException('Account lookup could not be prepared.');
@@ -129,7 +153,16 @@ function masyarakat_current_account(mysqli $connection): ?array
         throw new RuntimeException('Account lookup could not be executed.');
     }
 
-    if (!$statement->bind_result($id, $email, $status)) {
+    if (!$statement->bind_result(
+        $id,
+        $email,
+        $status,
+        $namaLengkap,
+        $noHp,
+        $alamatDomisili,
+        $googlePicture,
+        $createdAt
+    )) {
         $statement->close();
         throw new RuntimeException('Account lookup results could not be bound.');
     }
@@ -145,6 +178,11 @@ function masyarakat_current_account(mysqli $connection): ?array
         'id' => (int) $id,
         'email' => (string) $email,
         'status' => (string) $status,
+        'nama_lengkap' => (string) $namaLengkap,
+        'no_hp' => $noHp !== null ? (string) $noHp : null,
+        'alamat_domisili' => $alamatDomisili !== null ? (string) $alamatDomisili : null,
+        'google_picture' => $googlePicture !== null ? (string) $googlePicture : null,
+        'created_at' => (string) $createdAt,
     ];
 }
 

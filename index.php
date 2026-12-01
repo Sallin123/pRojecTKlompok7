@@ -1,13 +1,6 @@
 <?php
 require_once __DIR__ . '/masyarakat_auth.php';
 
-$homeAduanSuccess = $_SESSION['aduan_submission_flash'] ?? null;
-$homeAduanError = $_SESSION['aduan_form_error'] ?? null;
-unset($_SESSION['aduan_submission_flash'], $_SESSION['aduan_form_error']);
-if (is_array($homeAduanSuccess) || is_string($homeAduanError)) {
-    header('Cache-Control: no-store, private');
-}
-
 $homeProfileName = 'H. Ahmad Subagja, S.STP., M.Si';
 $homeProfileSpeech = 'Memimpin pelaksanaan pelayanan administrasi publik, pembangunan infrastruktur desa, pemberdayaan ekonomi masyarakat, serta menjaga ketertiban dan ketenteraman umum demi terwujudnya Desa Pemayahan yang mandiri, maju, dan sejahtera.';
 $homeProfileImage = 'Kepala-Desa.jpg';
@@ -198,7 +191,7 @@ if ($koneksi instanceof mysqli) {
 
     <link href="assets/css/index.css?v=hero-layout-20261021" rel="stylesheet">
     <link href="assets/css/public-notice.css?v=20261026" rel="stylesheet">
-    <link href="assets/css/public-nav.css?v=20261117-desktop-nav" rel="stylesheet">
+    <link href="assets/css/public-nav.css?v=20261126-account-nav-4" rel="stylesheet">
     <style>
         .potential-artwork {
             width: min(100%, 22rem);
@@ -295,20 +288,8 @@ if ($koneksi instanceof mysqli) {
                 </div>
             </a>
 
-            <div class="hidden xl:block w-1/5">
-                <form action="berita.php" method="GET" class="relative">
-                    <input type="text" name="q" placeholder="Cari..." class="w-full bg-gray-100 border border-transparent rounded-full py-2 pl-9 pr-4 text-xs focus:outline-none focus:bg-white focus:border-amber-500 transition">
-                    <svg class="w-4 h-4 text-gray-400 absolute left-3 top-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
-                    </svg>
-                </form>
-            </div>
-
             <?php require __DIR__ . '/includes/public_nav.php'; ?>
 
-            <a href="login.php" class="hidden lg:inline-flex bg-blue-900 hover:bg-blue-800 text-white font-bold text-xs px-5 py-2.5 rounded-full transition shadow-md hover:shadow-lg hover:-translate-y-0.5 transform duration-200">
-                LOGIN ADMIN
-            </a>
         </div>
     </header>
 
@@ -359,20 +340,16 @@ if ($koneksi instanceof mysqli) {
     
 <!-- QUICK MENU CARDS DI BAWAH HERO -->
 <section class="max-w-5xl mx-auto px-4 mt-8 md:mt-10 mb-8 relative z-10">
-        <div class="grid grid-cols-2 md:grid-cols-4 gap-4 bg-white p-4 rounded-2xl shadow-xl border border-gray-100">
+        <div class="grid grid-cols-2 md:grid-cols-3 gap-4 bg-white p-4 rounded-2xl shadow-xl border border-gray-100">
             <a href="surat.php" class="p-4 rounded-xl hover:bg-amber-50 transition text-center group reveal-on-scroll" style="--stagger-index: 1;">
                 <div class="w-10 h-10 bg-amber-100 text-amber-600 rounded-xl flex items-center justify-center mx-auto mb-2 font-bold text-lg group-hover:scale-110 group-hover:rotate-6 transition duration-300">📜</div>
                 <h3 class="font-bold text-gray-800 text-xs md:text-sm">Surat Online</h3>
             </a>
-            <a href="aduan.php" class="p-4 rounded-xl hover:bg-amber-50 transition text-center group reveal-on-scroll" style="--stagger-index: 2;">
-                <div class="w-10 h-10 bg-amber-100 text-amber-600 rounded-xl flex items-center justify-center mx-auto mb-2 font-bold text-lg group-hover:scale-110 group-hover:rotate-6 transition duration-300">🎯</div>
-                <h3 class="font-bold text-gray-800 text-xs md:text-sm">Status Aduan</h3>
-            </a>
-            <a href="bansos.php" class="p-4 rounded-xl hover:bg-amber-50 transition text-center group reveal-on-scroll" style="--stagger-index: 3;">
+            <a href="bansos.php" class="p-4 rounded-xl hover:bg-amber-50 transition text-center group reveal-on-scroll" style="--stagger-index: 2;">
                 <div class="w-10 h-10 bg-amber-100 text-amber-600 rounded-xl flex items-center justify-center mx-auto mb-2 font-bold text-lg group-hover:scale-110 group-hover:rotate-6 transition duration-300">🤝</div>
                 <h3 class="font-bold text-gray-800 text-xs md:text-sm">Informasi Bansos</h3>
             </a>
-            <a href="potensi.php" class="p-4 rounded-xl hover:bg-amber-50 transition text-center group reveal-on-scroll" style="--stagger-index: 4;">
+            <a href="potensi.php" class="p-4 rounded-xl hover:bg-amber-50 transition text-center group reveal-on-scroll" style="--stagger-index: 3;">
                 <div class="w-10 h-10 bg-amber-100 text-amber-600 rounded-xl flex items-center justify-center mx-auto mb-2 font-bold text-lg group-hover:scale-110 group-hover:rotate-6 transition duration-300">🖼️</div>
                 <h3 class="font-bold text-gray-800 text-xs md:text-sm">Potensi Desa</h3>
             </a>
@@ -789,158 +766,9 @@ if ($koneksi instanceof mysqli) {
         </div>
     </section>
 
-    <!-- 9. STATUS LAPORAN PENGADUAN -->
-    <section class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div class="bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 rounded-3xl p-6 md:p-10 text-center text-white shadow-2xl relative overflow-hidden border border-slate-800 reveal-on-scroll" style="--stagger-index: 1;">
-            <span class="inline-block bg-amber-500/20 text-amber-400 border border-amber-500/30 text-[10px] font-extrabold px-3.5 py-1 rounded-full uppercase tracking-widest mb-3">
-                TRANSPARANSI LAYANAN
-            </span>
-
-            <h3 class="text-2xl md:text-3xl font-black tracking-tight mb-2 flex items-center justify-center gap-2">
-                <span>🔍</span> Cek Status Laporan Pengaduan
-            </h3>
-            <p class="text-slate-300 text-xs md:text-sm max-w-xl mx-auto leading-relaxed mb-6">
-                Pantau perkembangan tindak lanjut laporan menggunakan nomor kontak dan token akses yang diterbitkan saat pengaduan dikirim.
-            </p>
-
-            <form action="aduan.php" method="POST" class="max-w-md mx-auto flex flex-col gap-2.5">
-                <input 
-                    type="text" 
-                    name="cek_nohp" 
-                    required 
-                    placeholder="KETIK NOMOR HP (CONTOH: 08123456789)" 
-                    class="w-full bg-slate-900/80 border border-slate-700 text-white placeholder-slate-500 text-xs font-semibold rounded-xl px-4 py-3.5 focus:outline-none focus:border-amber-500 transition shadow-inner"
-                >
-                <input
-                    type="password"
-                    name="access_token"
-                    required
-                    minlength="64"
-                    maxlength="64"
-                    pattern="[A-Fa-f0-9]{64}"
-                    autocomplete="off"
-                    placeholder="TOKEN AKSES 64 KARAKTER DARI SAAT PENGADUAN"
-                    class="w-full bg-slate-900/80 border border-slate-700 text-white placeholder-slate-500 text-xs font-semibold rounded-xl px-4 py-3.5 focus:outline-none focus:border-amber-500 transition shadow-inner"
-                >
-                <button 
-                    type="submit" 
-                    class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs px-6 py-3.5 rounded-xl transition shadow-lg uppercase tracking-wider"
-                >
-                    Cek Status
-                </button>
-            </form>
-        </div>
-    </section>
-
-    <!-- 10. ASPIRASI PUBLIK (KOTAK SARAN & MASUKAN) -->
-    <section id="kotak-saran" class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 mb-12">
-        <?php if (is_array($homeAduanSuccess) || is_string($homeAduanError)): ?>
-            <div class="mb-5 rounded-2xl border <?php echo is_array($homeAduanSuccess) ? 'border-amber-300 bg-amber-50 text-slate-900' : 'border-red-200 bg-white text-red-800'; ?> p-5 shadow-sm" role="<?php echo is_array($homeAduanSuccess) ? 'status' : 'alert'; ?>">
-                <div class="flex items-start justify-between gap-4">
-                    <div class="min-w-0">
-                        <p class="font-extrabold"><?php echo is_array($homeAduanSuccess) ? htmlspecialchars((string) ($homeAduanSuccess['message'] ?? 'Laporan berhasil dikirim.'), ENT_QUOTES, 'UTF-8') : htmlspecialchars($homeAduanError, ENT_QUOTES, 'UTF-8'); ?></p>
-                        <?php if (is_array($homeAduanSuccess) && is_string($homeAduanSuccess['token'] ?? null)): ?>
-                            <p class="mt-2 text-sm text-slate-700">Simpan token ini untuk mengecek status aduan Anda:</p>
-                            <div class="mt-2 flex flex-col gap-2 sm:flex-row">
-                                <code id="home-aduan-token" class="min-w-0 break-all rounded-lg border border-amber-200 bg-white px-3 py-2 font-mono text-sm text-slate-900"><?php echo htmlspecialchars($homeAduanSuccess['token'], ENT_QUOTES, 'UTF-8'); ?></code>
-                                <button type="button" data-copy-token="home-aduan-token" class="shrink-0 rounded-lg bg-slate-900 px-4 py-2 text-xs font-bold text-white transition hover:bg-slate-700">Salin token</button>
-                                <span data-copy-feedback class="self-center text-xs font-semibold text-slate-600" aria-live="polite"></span>
-                            </div>
-                            <p class="mt-2 text-xs text-slate-600">Gunakan token ini bersama nomor kontak Anda pada fitur Cek Status Aduan.</p>
-                        <?php endif; ?>
-                    </div>
-                    <button type="button" data-dismiss-notice class="shrink-0 rounded-lg px-2 py-1 text-sm font-bold text-slate-600 hover:bg-black/5" aria-label="Tutup notifikasi">Tutup</button>
-                </div>
-            </div>
-        <?php endif; ?>
-        <div class="bg-white rounded-3xl p-6 md:p-10 shadow-lg border border-gray-100 max-w-4xl mx-auto reveal-on-scroll" style="--stagger-index: 1;">
-            <div class="text-center mb-8">
-                <span class="bg-blue-50 text-blue-900 border border-blue-100 text-[10px] font-extrabold px-3 py-1 rounded-full uppercase tracking-widest">
-                    ASPIRASI PUBLIK
-                </span>
-                <h3 class="text-2xl md:text-3xl font-black text-gray-900 mt-2">Kotak Saran & Masukan</h3>
-                <p class="text-gray-500 text-xs md:text-sm mt-1">Sampaikan ide, kritik, atau saran Anda untuk kemajuan Desa Pemayahan kita bersama.</p>
-            </div>
-
-            <form action="proses-aduan.php" method="POST" class="space-y-4">
-                <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars(masyarakat_csrf_token(), ENT_QUOTES, 'UTF-8'); ?>">
-                <input type="hidden" name="return_to" value="index.php#kotak-saran">
-                <input type="hidden" name="judul" value="Saran & Masukan Warga Pemayahan">
-
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div>
-                        <input 
-                            type="text" 
-                            name="nama" 
-                            placeholder="Nama Lengkap (Opsional)" 
-                            class="w-full bg-gray-50 border border-gray-200 text-gray-800 placeholder-gray-400 text-xs font-medium rounded-xl p-3.5 focus:outline-none focus:border-amber-500 transition"
-                        >
-                    </div>
-                    <div>
-                        <input 
-                            type="text" 
-                            name="no_hp" 
-                            maxlength="20"
-                            placeholder="No. HP / Email (Opsional)" 
-                            class="w-full bg-gray-50 border border-gray-200 text-gray-800 placeholder-gray-400 text-xs font-medium rounded-xl p-3.5 focus:outline-none focus:border-amber-500 transition"
-                        >
-                    </div>
-                </div>
-
-                <div>
-                    <select name="kategori" class="w-full bg-gray-50 border border-gray-200 text-gray-700 text-xs font-medium rounded-xl p-3.5 focus:outline-none focus:border-amber-500 transition">
-                        <option value="Saran Pembangunan">Kategori: Saran Pembangunan Desa</option>
-                        <option value="Saran Pelayanan">Kategori: Pelayanan & Administrasi</option>
-                        <option value="Saran Kebersihan">Kategori: Kebersihan & Lingkungan</option>
-                        <option value="Lainnya">Kategori: Lainnya</option>
-                    </select>
-                </div>
-
-                <div>
-                    <textarea 
-                        name="isi" 
-                        rows="4" 
-                        required 
-                        placeholder="Tuliskan saran atau masukan Anda secara jelas..." 
-                        class="w-full bg-gray-50 border border-gray-200 text-gray-800 placeholder-gray-400 text-xs font-medium rounded-xl p-3.5 focus:outline-none focus:border-amber-500 transition"
-                    ></textarea>
-                </div>
-
-                <div class="flex justify-end">
-                    <button 
-                        type="submit" 
-                        class="bg-blue-900 hover:bg-blue-800 text-white font-extrabold text-xs px-8 py-3.5 rounded-xl transition shadow-md uppercase tracking-wider"
-                    >
-                        Kirim Masukan
-                    </button>
-                </div>
-            </form>
-        </div>
-    </section>
-
     <?php $showHomeFooterDetails = true; require __DIR__ . '/includes/footer.php'; ?>
 
     <!-- AOS JS & INISIALISASI HIGH-PERFORMANCE SCROLL ENGINE -->
-    <script>
-    (() => {
-        document.querySelectorAll('[data-dismiss-notice]').forEach((button) => {
-            button.addEventListener('click', () => button.closest('[role="status"], [role="alert"]')?.remove());
-        });
-        document.querySelectorAll('[data-copy-token]').forEach((button) => {
-            button.addEventListener('click', async () => {
-                const token = document.getElementById(button.dataset.copyToken);
-                const feedback = button.parentElement.querySelector('[data-copy-feedback]');
-                if (!token || !feedback) return;
-                try {
-                    await navigator.clipboard.writeText(token.textContent.trim());
-                    feedback.textContent = 'Token berhasil disalin.';
-                } catch (error) {
-                    feedback.textContent = 'Gagal menyalin. Silakan salin token secara manual.';
-                }
-            });
-        });
-    })();
-    </script>
     <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
     <script src="assets/js/index.js"></script>
 </body>

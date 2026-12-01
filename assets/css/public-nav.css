@@ -22,8 +22,39 @@
     border-radius: 9999px;
 }
 
+.public-nav-notifications {
+    position: relative;
+    color: inherit;
+    text-decoration: none;
+    transition: background-color .18s ease, color .18s ease;
+}
+
+.public-nav-notifications:hover,
+.public-nav-notifications:focus-visible {
+    background: #f1f5f9;
+    color: #92400e;
+}
+
+.public-nav-notification-count {
+    position: absolute;
+    top: -.1rem;
+    right: -.2rem;
+    display: grid;
+    min-width: 1.15rem;
+    height: 1.15rem;
+    place-items: center;
+    padding: 0 .2rem;
+    border: 2px solid #fff;
+    border-radius: 9999px;
+    background: #f59e0b;
+    color: #111827;
+    font-size: .6rem;
+    font-weight: 900;
+    line-height: 1;
+}
+
 .public-nav-notifications svg,
-.public-account-menu > summary svg {
+.public-account-menu > summary > svg {
     width: 1.25rem;
     height: 1.25rem;
 }
@@ -33,7 +64,13 @@
 }
 
 .public-account-menu > summary {
-    border: 1px solid transparent;
+    display: inline-flex;
+    width: auto;
+    max-width: 15rem;
+    gap: .5rem;
+    padding: .2rem .55rem .2rem .2rem;
+    border: 1px solid #e2e8f0;
+    background: #fff;
     cursor: pointer;
     list-style: none;
 }
@@ -45,6 +82,44 @@
 .public-account-menu > summary:hover,
 .public-account-menu[open] > summary {
     background: #f1f5f9;
+}
+
+.public-account-avatar {
+    display: grid;
+    width: 2.1rem;
+    height: 2.1rem;
+    flex: 0 0 2.1rem;
+    place-items: center;
+    overflow: hidden;
+    border-radius: 9999px;
+    object-fit: cover;
+}
+
+.public-account-avatar-fallback {
+    background: #fef3c7;
+    color: #78350f;
+    font-size: .9rem;
+    font-weight: 900;
+}
+
+.public-account-name {
+    overflow: hidden;
+    color: #0f172a;
+    font-size: .75rem;
+    font-weight: 800;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.public-account-menu > summary .public-account-chevron {
+    width: .85rem;
+    height: .85rem;
+    flex: 0 0 auto;
+    transition: transform .18s ease;
+}
+
+.public-account-menu[open] > summary .public-account-chevron {
+    transform: rotate(180deg);
 }
 
 .public-account-menu-panel {
@@ -375,13 +450,6 @@ body.has-scrolled #main-header nav .public-nav-dropdown-toggle[aria-expanded="tr
     color: #92400e;
 }
 
-.public-mobile-admin {
-    margin-top: .35rem;
-    border-top: 1px solid #e2e8f0 !important;
-    border-radius: 0 !important;
-    color: #92400e !important;
-}
-
 #main-header .public-mobile-nav a {
     color: #0f172a !important;
 }
@@ -389,6 +457,18 @@ body.has-scrolled #main-header nav .public-nav-dropdown-toggle[aria-expanded="tr
 @media (max-width: 1023px) {
     .public-nav-desktop {
         display: none !important;
+    }
+
+    .public-account-name,
+    .public-account-menu > summary .public-account-chevron {
+        display: none;
+    }
+
+    .public-account-menu > summary {
+        width: 2.5rem;
+        height: 2.5rem;
+        justify-content: center;
+        padding: .15rem;
     }
 
     #main-header .public-mobile-toggle {
@@ -404,8 +484,44 @@ body.has-scrolled #main-header nav .public-nav-dropdown-toggle[aria-expanded="tr
     }
 }
 
-@media (min-width: 1024px) and (max-width: 1279px) {
-    header > div > a[href="login.php"] {
-        display: none !important;
+@media (max-width: 380px) {
+    #main-header #header-container {
+        gap: .4rem;
     }
+
+    #main-header #header-container .group > :not([hidden]) ~ :not([hidden]) {
+        margin-left: .4rem;
+    }
+
+    #main-header #header-container .group > div p {
+        display: none;
+    }
+
+    #main-header #header-container .group > div h1 {
+        font-size: .7rem;
+        white-space: nowrap;
+    }
+
+    #main-header #header-container .group > div:first-child {
+        width: 2rem;
+        height: 2rem;
+        flex: 0 0 2rem;
+    }
+
+    .public-nav-actions {
+        gap: .2rem;
+    }
+
+    .public-nav-notifications,
+    .public-account-menu > summary {
+        width: 2.25rem;
+        height: 2.25rem;
+    }
+
+    .public-community-login {
+        padding: .45rem .6rem;
+        font-size: .65rem;
+    }
+
 }
+

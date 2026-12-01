@@ -1,8 +1,9 @@
 <?php
 require_once __DIR__ . '/masyarakat_auth.php';
-masyarakat_require_authentication('surat.php');
 require_once __DIR__ . '/surat_draft.php';
+require_once __DIR__ . '/surat_bukti_access.php';
 require_once __DIR__ . '/koneksi.php';
+require_once __DIR__ . '/masyarakat_notifikasi.php';
 
 function surat_redirect(string $location): void
 {
@@ -139,28 +140,38 @@ function surat_find_existing_submission(mysqli $connection, int $accountId, stri
     }
 }
 
-function surat_submission_clear_draft(int $accountId, string $token): void
+function surat_submission_clear_draft(int $accountId, string $token): bool
 {
     $draft = surat_draft_get();
     if ($draft === null || !hash_equals($draft['token'], $token)) {
-        return;
+        return false;
     }
 
     if (!isset($draft['submission_account_id'])
         || !is_int($draft['submission_account_id'])
         || $draft['submission_account_id'] !== $accountId) {
-        return;
+        return false;
     }
 
     surat_draft_clear();
+
+    return true;
 }
 
-function surat_submission_complete(int $accountId, string $token): void
+function surat_submission_complete(int $accountId, string $token, int $submissionId): void
 {
-    surat_submission_clear_draft($accountId, $token);
+    if ($submissionId < 1) {
+        throw new InvalidArgumentException('Submission identifier is invalid.');
+    }
+
+    if ($accountId > 0) {
+        surat_submission_clear_draft($accountId, $token);
+    } else {
+        surat_bukti_guest_access_store($submissionId, $token);
+        surat_draft_clear();
+    }
     unset($_SESSION['surat_form_old']);
-    $_SESSION['surat_success'] = true;
-    surat_redirect('surat.php?sent=1');
+    surat_redirect('bukti-surat.php?id=' . $submissionId);
 }
 
 function surat_submission_conflict(): void
@@ -221,7 +232,37 @@ if (!is_string($action) || !in_array($action, ['prepare', 'confirm', 'cancel'], 
 }
 
 if ($action === 'cancel') {
-    surat_draft_clear();
+    $submittedToken = $_POST['submission_token'] ?? '';
+    if (!is_string($submittedToken) || preg_match('/\A[a-f0-9]{64}\z/', $submittedToken) !== 1) {
+        surat_flash_error('Token pembatalan draft tidak valid. Draft aktif tidak dihapus.');
+    }
+
+    if (!masyarakat_is_authenticated()) {
+        if (!surat_submission_clear_draft(0, $submittedToken)) {
+            surat_flash_error('Draft tidak cocok atau sudah berubah. Draft aktif tidak dihapus.');
+        }
+        unset($_SESSION['surat_form_old']);
+        $_SESSION['surat_form_error'] = 'Draft pengajuan telah dibatalkan.';
+        surat_redirect('surat.php');
+    }
+
+    try {
+        $account = masyarakat_current_account($koneksi);
+    } catch (Throwable $exception) {
+        error_log(
+            'Community account verification failed while cancelling a surat draft ('
+                . get_class($exception) . ', code ' . (int) $exception->getCode() . ').'
+        );
+        surat_flash_error('Akun tidak dapat diperiksa saat ini. Draft tidak dibatalkan.');
+    }
+
+    if ($account === null) {
+        surat_redirect('login.php');
+    }
+    if (!surat_submission_clear_draft($account['id'], $submittedToken)) {
+        surat_flash_error('Draft tidak cocok dengan akun atau sudah berubah. Draft aktif tidak dihapus.');
+    }
+
     unset($_SESSION['surat_form_old']);
     $_SESSION['surat_form_error'] = 'Draft pengajuan telah dibatalkan.';
     surat_redirect('surat.php');
@@ -238,9 +279,7 @@ if ($fields === null) {
     surat_flash_error('Data formulir tidak valid. Periksa kembali isian dan batas panjang setiap kolom.');
 }
 
-if ($action === 'prepare') {
-    surat_draft_store($fields);
-} elseif ($action === 'confirm') {
+if ($action === 'confirm') {
     $submittedToken = $_POST['submission_token'] ?? '';
     if (!is_string($submittedToken) || preg_match('/\A[a-f0-9]{64}\z/', $submittedToken) !== 1) {
         surat_flash_error('Token konfirmasi tidak valid. Periksa kembali formulir.');
@@ -248,7 +287,84 @@ if ($action === 'prepare') {
 }
 
 if (!masyarakat_is_authenticated()) {
-    surat_redirect('masyarakat_login.php');
+    if ($action === 'prepare') {
+        surat_draft_store($fields, 0);
+        surat_redirect('surat.php?confirm=1');
+    }
+
+    $submittedToken = $_POST['submission_token'] ?? '';
+    $draft = surat_draft_get();
+    if (!is_string($submittedToken)
+        || $draft === null
+        || !hash_equals($draft['token'], $submittedToken)
+        || !isset($draft['submission_account_id'])
+        || $draft['submission_account_id'] !== 0
+        || !hash_equals(surat_submission_payload_hash($draft['fields']), surat_submission_payload_hash($fields))) {
+        surat_flash_error('Draft tidak ditemukan atau data pengajuan telah berubah. Silakan mulai ulang.');
+    }
+
+    try {
+        $statement = $koneksi->prepare(
+            'INSERT INTO surat (akun_masyarakat_id, submission_token, jenis_surat, nik, nama, no_hp, keterangan) VALUES (NULL, ?, ?, ?, ?, ?, ?)'
+        );
+        if (!$statement) {
+            throw new RuntimeException('Guest surat insert statement could not be prepared.');
+        }
+        $jenisSurat = $fields['jenis_surat'];
+        $nik = $fields['nik'];
+        $nama = $fields['nama'];
+        $noHp = $fields['no_hp'];
+        $keterangan = $fields['keterangan'];
+        if (!$statement->bind_param('ssssss', $submittedToken, $jenisSurat, $nik, $nama, $noHp, $keterangan)
+            || !$statement->execute()) {
+            throw new RuntimeException('Guest surat insert statement could not be executed.');
+        }
+        $submissionId = (int) $koneksi->insert_id;
+        $statement->close();
+        surat_submission_complete(0, $submittedToken, $submissionId);
+    } catch (mysqli_sql_exception $exception) {
+        if ((int) $exception->getCode() === 1062) {
+            $statement = $koneksi->prepare(
+                'SELECT id FROM surat WHERE akun_masyarakat_id IS NULL AND submission_token = ? LIMIT 1'
+            );
+            if (!$statement) {
+                surat_submission_uncertain(
+                    'Guest duplicate surat lookup could not be prepared after insert conflict.'
+                );
+            }
+            if (!$statement->bind_param('s', $submittedToken) || !$statement->execute()) {
+                $statement->close();
+                surat_submission_uncertain(
+                    'Guest duplicate surat lookup could not be executed after insert conflict.'
+                );
+            }
+            if (!$statement->bind_result($existingSubmissionId)) {
+                $statement->close();
+                surat_submission_uncertain(
+                    'Guest duplicate surat lookup results could not be bound.'
+                );
+            }
+            $found = $statement->fetch();
+            $statement->close();
+            if ($found === true) {
+                $submissionId = (int) $existingSubmissionId;
+                surat_submission_complete(0, $submittedToken, $submissionId);
+            }
+            if ($found === false) {
+                surat_submission_uncertain(
+                    'Guest duplicate surat lookup could not be fetched after insert conflict.'
+                );
+            }
+            surat_submission_uncertain(
+                'Guest insert conflicted, but no matching submission was found for its token.'
+            );
+        }
+        error_log('Guest surat submission failed: ' . $exception->getMessage());
+        surat_flash_error('Permohonan belum dapat dikirim. Silakan coba kembali.');
+    } catch (Throwable $exception) {
+        error_log('Guest surat submission failed: ' . $exception->getMessage());
+        surat_flash_error('Permohonan belum dapat dikirim. Silakan coba kembali.');
+    }
 }
 
 try {
@@ -265,13 +381,17 @@ try {
 }
 
 if ($account === null) {
-    surat_redirect('masyarakat_login.php');
+    surat_redirect('login.php');
+}
+if ($action === 'prepare') {
+    surat_draft_store($fields, $account['id']);
+    if ($account['status'] !== 'approved') {
+        surat_redirect('masyarakat_akun.php');
+    }
+    surat_redirect('surat.php?confirm=1');
 }
 if ($account['status'] !== 'approved') {
     surat_redirect('masyarakat_akun.php');
-}
-if ($action === 'prepare') {
-    surat_redirect('surat.php?confirm=1');
 }
 
 $accountId = $account['id'];
@@ -287,15 +407,14 @@ if ($retryMatches && !hash_equals($retry['payload_hash'], $payloadHash)) {
 }
 
 if ($draftMatches) {
+    if (!isset($draft['submission_account_id'])
+        || !is_int($draft['submission_account_id'])
+        || $draft['submission_account_id'] !== $accountId) {
+        surat_submission_conflict();
+    }
     if (!hash_equals(surat_submission_payload_hash($draft['fields']), $payloadHash)) {
         surat_submission_conflict();
     }
-    if (isset($draft['submission_account_id'])
-        && (!is_int($draft['submission_account_id']) || $draft['submission_account_id'] !== $accountId)) {
-        surat_submission_conflict();
-    }
-
-    $_SESSION['surat_draft']['submission_account_id'] = $accountId;
 }
 
 try {
@@ -320,7 +439,7 @@ if ($existing !== null) {
             surat_submission_conflict();
         }
     }
-    surat_submission_complete($accountId, $token);
+    surat_submission_complete($accountId, $token, $existing['id']);
 }
 
 if ($draftMatches && !$retryMatches) {
@@ -339,8 +458,12 @@ $nik = $fields['nik'];
 $nama = $fields['nama'];
 $noHp = $fields['no_hp'];
 $keterangan = $fields['keterangan'];
+$transactionStarted = false;
+$submissionId = 0;
 
 try {
+    $koneksi->begin_transaction();
+    $transactionStarted = true;
     $statement = $koneksi->prepare(
         'INSERT INTO surat (akun_masyarakat_id, submission_token, jenis_surat, nik, nama, no_hp, keterangan) SELECT id, ?, ?, ?, ?, ?, ? FROM akun_masyarakat WHERE id = ? AND status = \'approved\''
     );
@@ -357,9 +480,25 @@ try {
         $statement->close();
     }
     if ($inserted !== 1) {
+        $koneksi->rollback();
+        $transactionStarted = false;
         surat_flash_error('Status akun tidak lagi disetujui. Permohonan belum dikirim.');
     }
+    $submissionId = (int) $koneksi->insert_id;
+    masyarakat_notification_record(
+        $koneksi,
+        $accountId,
+        'surat',
+        $submissionId,
+        'submitted'
+    );
+    $koneksi->commit();
+    $transactionStarted = false;
 } catch (mysqli_sql_exception $exception) {
+    if ($transactionStarted) {
+        $koneksi->rollback();
+        $transactionStarted = false;
+    }
     if ((int) $exception->getCode() === 1062) {
         try {
             $existing = surat_find_existing_submission($koneksi, $accountId, $token);
@@ -374,7 +513,7 @@ try {
             if (!hash_equals($existing['payload_hash'], $payloadHash)) {
                 surat_submission_conflict();
             }
-            surat_submission_complete($accountId, $token);
+            surat_submission_complete($accountId, $token, $existing['id']);
         }
 
         surat_submission_uncertain(
@@ -387,10 +526,14 @@ try {
             . get_class($exception) . ', code ' . (int) $exception->getCode() . ').'
     );
 } catch (Throwable $exception) {
+    if ($transactionStarted) {
+        $koneksi->rollback();
+        $transactionStarted = false;
+    }
     surat_submission_uncertain(
         'Surat submission outcome could not be confirmed ('
             . get_class($exception) . ', code ' . (int) $exception->getCode() . ').'
     );
 }
 
-surat_submission_complete($accountId, $token);
+surat_submission_complete($accountId, $token, $submissionId);

@@ -1,7 +1,8 @@
 <?php
 require_once __DIR__ . '/masyarakat_auth.php';
-masyarakat_require_authentication();
 require_once __DIR__ . '/koneksi.php';
+
+masyarakat_require_authentication();
 
 $aduanSuccess = $_SESSION['aduan_submission_flash'] ?? null;
 $aduanFormError = $_SESSION['aduan_form_error'] ?? null;
@@ -58,7 +59,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['cek_nohp'])) {
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link href="assets/css/public-notice.css?v=20261026" rel="stylesheet">
-    <link href="assets/css/public-nav.css?v=20261117-desktop-nav" rel="stylesheet">
+    <link href="assets/css/public-nav.css?v=20261126-account-nav-4" rel="stylesheet">
     <style>
         body { font-family: 'Plus Jakarta Sans', sans-serif; }
     </style>
@@ -80,9 +81,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['cek_nohp'])) {
 
             <?php require __DIR__ . '/includes/public_nav.php'; ?>
 
-            <a href="login.php" class="hidden lg:inline-flex bg-blue-900 hover:bg-blue-800 text-white font-bold text-xs px-5 py-2.5 rounded-full transition shadow-md">
-                LOGIN ADMIN
-            </a>
         </div>
     </header>
 
@@ -107,83 +105,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['cek_nohp'])) {
             </div>
         <?php endif; ?>
 
-        <!-- 1. Banner Cek Status Laporan Pengaduan -->
-        <section class="mb-10">
-            <div class="bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 rounded-3xl p-6 md:p-10 text-center text-white shadow-2xl relative overflow-hidden border border-slate-800">
-                <h3 class="text-2xl md:text-3xl font-black tracking-tight mb-2 flex items-center justify-center gap-2">
-                    <span>🔍</span> Cek Status Laporan Pengaduan
-                </h3>
-                <p class="text-slate-300 text-xs md:text-sm max-w-xl mx-auto leading-relaxed mb-6">
-                    Pantau perkembangan tindak lanjut laporan Anda menggunakan nomor kontak dan token akses yang diterbitkan saat pengaduan dikirim.
-                </p>
-
-                <form action="aduan.php" method="POST" class="max-w-md mx-auto flex flex-col gap-2.5">
-                    <input 
-                        type="text" 
-                        name="cek_nohp" 
-                        value="<?php echo htmlspecialchars($nohp_dicari); ?>"
-                        required 
-                        placeholder="KETIK NOMOR HP (CONTOH: 08123456789)" 
-                        class="w-full bg-slate-900/80 border border-slate-700 text-white placeholder-slate-500 text-xs font-semibold rounded-xl px-4 py-3.5 focus:outline-none focus:border-amber-500 transition shadow-inner"
-                    >
-                    <input
-                        type="password"
-                        name="access_token"
-                        required
-                        minlength="64"
-                        maxlength="64"
-                        pattern="[A-Fa-f0-9]{64}"
-                        autocomplete="off"
-                        placeholder="TOKEN AKSES 64 KARAKTER DARI SAAT PENGADUAN"
-                        class="w-full bg-slate-900/80 border border-slate-700 text-white placeholder-slate-500 text-xs font-semibold rounded-xl px-4 py-3.5 focus:outline-none focus:border-amber-500 transition shadow-inner"
-                    >
-                    <button 
-                        type="submit" 
-                        class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs px-6 py-3.5 rounded-xl transition shadow-lg uppercase tracking-wider"
-                    >
-                        Cek Status
-                    </button>
-                </form>
-            </div>
-        </section>
-
-        <!-- 2. Tampilkan Hasil Pencarian Cek Status (Jika Ada) -->
-        <?php if ($pencarian_gagal): ?>
-            <div role="alert" class="bg-white rounded-2xl p-6 shadow-md border border-red-200 mb-10 text-sm text-red-800">
-                Status aduan belum dapat dimuat saat ini. Silakan coba kembali nanti.
-            </div>
-        <?php elseif ($pencarian_dikirim): ?>
-            <div class="bg-white rounded-2xl p-6 shadow-md border border-gray-100 mb-10">
-                <h4 class="font-black text-base text-gray-900 mb-4 border-b pb-2">Hasil Pencarian Status Aduan</h4>
-
-                <?php if ($hasil_cek instanceof mysqli_result && mysqli_num_rows($hasil_cek) > 0): ?>
-                    <div class="space-y-4">
-                        <?php while ($row = mysqli_fetch_assoc($hasil_cek)): ?>
-                            <div class="bg-gray-50 p-4 rounded-xl border border-gray-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                                <div>
-                                    <span class="text-[10px] font-bold text-gray-400 uppercase"><?php echo date('d M Y - H:i', strtotime($row['tanggal'])); ?></span>
-                                    <h5 class="font-extrabold text-sm text-gray-900 mt-0.5"><?php echo htmlspecialchars($row['judul']); ?></h5>
-                                    <p class="text-xs text-gray-600 mt-1 line-clamp-2"><?php echo htmlspecialchars($row['isi']); ?></p>
-                                </div>
-                                <div class="shrink-0">
-                                    <?php if ($row['status'] == 'Pending'): ?>
-                                        <span class="bg-amber-100 text-amber-800 text-xs font-extrabold px-3 py-1 rounded-full border border-amber-200">Pending ⏳</span>
-                                    <?php elseif ($row['status'] == 'Diproses'): ?>
-                                        <span class="bg-blue-100 text-blue-800 text-xs font-extrabold px-3 py-1 rounded-full border border-blue-200">Diproses 🔄</span>
-                                    <?php else: ?>
-                                        <span class="bg-emerald-100 text-emerald-800 text-xs font-extrabold px-3 py-1 rounded-full border border-emerald-200">Selesai ✅</span>
-                                    <?php endif; ?>
-                                </div>
-                            </div>
-                        <?php endwhile; ?>
-                    </div>
-                <?php else: ?>
-                    <p class="text-xs text-gray-500 text-center py-4">Aduan tidak ditemukan. Periksa nomor kontak dan token akses, lalu coba kembali.</p>
-                <?php endif; ?>
-            </div>
-        <?php endif; ?>
-
-        <!-- 3. Form Input Layanan Pengaduan Online -->
+        <!-- Form Input Layanan Pengaduan Online -->
         <div id="form-aduan" class="scroll-mt-24 bg-white rounded-3xl p-6 md:p-10 shadow-lg border border-gray-100">
             <div class="mb-8 text-center">
                 <span class="text-amber-500 text-xs font-extrabold uppercase tracking-widest">ASPIRASI & PENGADUAN</span>

@@ -1,6 +1,5 @@
 <?php
 require_once __DIR__ . '/masyarakat_auth.php';
-masyarakat_require_authentication();
 require_once __DIR__ . '/surat_draft.php';
 require_once __DIR__ . '/koneksi.php';
 
@@ -8,6 +7,8 @@ function surat_page_escape(string $value): string
 {
     return htmlspecialchars($value, ENT_QUOTES, 'UTF-8');
 }
+
+masyarakat_require_authentication();
 
 $account = null;
 $accountError = false;
@@ -21,13 +22,27 @@ if (masyarakat_is_authenticated()) {
 }
 
 $draft = surat_draft_get();
+$draftBelongsToAccount = $draft !== null
+    && isset($draft['submission_account_id'])
+    && is_int($draft['submission_account_id'])
+    && (($account !== null && $draft['submission_account_id'] === $account['id'])
+        || ($account === null && $draft['submission_account_id'] === 0));
+$visibleDraft = $draftBelongsToAccount ? $draft : null;
+$draftUnavailable = $draft !== null && !$draftBelongsToAccount;
 $oldInput = surat_form_take_old_input();
-$formValues = array_merge($draft['fields'] ?? [], $oldInput);
+if ($draftUnavailable) {
+    $oldInput = [];
+}
+$formValues = array_merge($visibleDraft['fields'] ?? [], $oldInput);
+$accountName = trim((string) ($account['nama_lengkap'] ?? ''));
+if (trim((string) ($formValues['nama'] ?? '')) === '' && $accountName !== '') {
+    $formValues['nama'] = $accountName;
+}
 $isApproved = $account !== null && $account['status'] === 'approved';
-$confirmDraft = $draft !== null && $isApproved;
+$confirmDraft = $visibleDraft !== null && ($isApproved || $account === null);
 $csrfToken = masyarakat_csrf_token();
 $successMessage = !empty($_SESSION['surat_success'])
-    ? 'Permohonan surat berhasil dikirim. Statusnya dapat dilihat pada riwayat permohonan.'
+    ? 'Permohonan surat berhasil dikirim. Perkembangan status dapat dilihat pada notifikasi.'
     : '';
 $formError = is_string($_SESSION['surat_form_error'] ?? null) ? $_SESSION['surat_form_error'] : '';
 unset($_SESSION['surat_success'], $_SESSION['surat_form_error']);
@@ -42,7 +57,7 @@ unset($_SESSION['surat_success'], $_SESSION['surat_form_error']);
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link href="assets/css/public-notice.css?v=20261026" rel="stylesheet">
-    <link href="assets/css/public-nav.css?v=20261117-desktop-nav" rel="stylesheet">
+    <link href="assets/css/public-nav.css?v=20261126-account-nav-4" rel="stylesheet">
     <style>
         body { font-family: 'Plus Jakarta Sans', sans-serif; }
     </style>
@@ -64,9 +79,6 @@ unset($_SESSION['surat_success'], $_SESSION['surat_form_error']);
 
             <?php require __DIR__ . '/includes/public_nav.php'; ?>
 
-            <a href="login.php" class="hidden lg:inline-flex bg-blue-900 hover:bg-blue-800 text-white font-bold text-xs px-5 py-2.5 rounded-full transition shadow-md">
-                LOGIN ADMIN
-            </a>
         </div>
     </header>
 
@@ -80,7 +92,7 @@ unset($_SESSION['surat_success'], $_SESSION['surat_form_error']);
             </div>
 
             <?php if ($successMessage !== ''): ?>
-                <div role="status" class="mb-6 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800"><?php echo surat_page_escape($successMessage); ?> <a href="riwayat_surat.php" class="underline">Lihat riwayat</a></div>
+                <div role="status" class="mb-6 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800"><?php echo surat_page_escape($successMessage); ?> <a href="notifikasi.php" class="underline">Lihat notifikasi</a></div>
             <?php endif; ?>
             <?php if ($formError !== ''): ?>
                 <div role="alert" class="mb-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-800"><?php echo surat_page_escape($formError); ?></div>
@@ -92,19 +104,21 @@ unset($_SESSION['surat_success'], $_SESSION['surat_form_error']);
             <?php elseif ($account !== null && $account['status'] === 'rejected'): ?>
                 <div role="alert" class="mb-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-800">Akun belum disetujui, sehingga permohonan surat tidak dapat dikirim.</div>
             <?php elseif ($account === null): ?>
-                <div class="mb-6 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-900">Anda dapat mengisi formulir terlebih dahulu. Login atau registrasi diperlukan saat melanjutkan pengajuan.</div>
+                <div class="mb-6 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-900">Layanan surat dapat diakses langsung tanpa login. Isi formulir dan kirim permohonan.</div>
             <?php endif; ?>
             <?php if ($confirmDraft): ?>
                 <div class="mb-6 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-900">Periksa kembali draft di bawah ini sebelum mengirim. Draft berlaku selama 24 jam.</div>
-            <?php elseif ($draft !== null): ?>
+            <?php elseif ($visibleDraft !== null): ?>
                 <div class="mb-6 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-700">Draft pengajuan tersimpan sementara. Draft berlaku selama 24 jam.</div>
+            <?php elseif ($draftUnavailable): ?>
+                <div role="status" class="mb-6 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">Draft sebelumnya tidak dapat digunakan. Silakan isi pengajuan baru.</div>
             <?php endif; ?>
 
             <form action="proses-surat.php" method="POST" class="space-y-6">
                 <input type="hidden" name="csrf_token" value="<?php echo surat_page_escape($csrfToken); ?>">
                 <input type="hidden" name="action" value="<?php echo $confirmDraft ? 'confirm' : 'prepare'; ?>">
                 <?php if ($confirmDraft): ?>
-                    <input type="hidden" name="submission_token" value="<?php echo surat_page_escape($draft['token']); ?>">
+                    <input type="hidden" name="submission_token" value="<?php echo surat_page_escape($visibleDraft['token']); ?>">
                 <?php endif; ?>
                 <div>
                     <label class="block text-xs font-bold text-gray-700 uppercase mb-2">Jenis Surat yang Diajukan</label>
@@ -147,15 +161,13 @@ unset($_SESSION['surat_success'], $_SESSION['surat_form_error']);
                     <?php echo $confirmDraft ? 'Konfirmasi dan Kirim Permohonan' : 'Kirim Permohonan Surat'; ?>
                 </button>
             </form>
-            <?php if ($draft !== null): ?>
+            <?php if ($visibleDraft !== null): ?>
                 <form action="proses-surat.php" method="POST" class="mt-3">
                     <input type="hidden" name="csrf_token" value="<?php echo surat_page_escape($csrfToken); ?>">
                     <input type="hidden" name="action" value="cancel">
+                    <input type="hidden" name="submission_token" value="<?php echo surat_page_escape($visibleDraft['token']); ?>">
                     <button type="submit" class="w-full rounded-xl border border-slate-200 py-3 text-sm font-bold text-slate-600 transition hover:bg-slate-50">Batalkan dan hapus draft</button>
                 </form>
-            <?php endif; ?>
-            <?php if ($account !== null): ?>
-                <a href="riwayat_surat.php" class="mt-5 block text-center text-sm font-bold text-blue-900 hover:text-amber-700">Riwayat permohonan surat</a>
             <?php endif; ?>
         </div>
     </main>
